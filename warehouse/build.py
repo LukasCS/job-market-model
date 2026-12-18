@@ -7,10 +7,13 @@
 2. Runs its pipeline on its committed snapshot of real Get on Board postings (2026-12-11):
    `python -m jobreport --data data backfill --start 2026-09-14 --end 2026-12-10 --source getonbrd ...`
    This writes data/warehouse.duckdb.
-3. Exports the tables the Malloy model reads to site/data/*.parquet, for the page that runs the model in
-   the browser on DuckDB-WASM, and writes site/data/manifest.json with each table's row count.
+3. Exports the tables the Malloy model reads to site/data/*.arrow (Arrow IPC stream files), for the page
+   that runs the model in the browser on DuckDB-WASM, and writes site/data/manifest.json with each table's
+   row count. Arrow is used because DuckDB-WASM reads it with no extension; its Parquet reader is an
+   extension that it would download from extensions.duckdb.org.
 
-Needs git and the duckdb Python package (requirements.txt). Nothing here needs an account or a key.
+Needs git and the Python packages in requirements.txt (duckdb, pyarrow). Nothing here needs an account
+or a key.
 """
 import json
 import os
@@ -20,6 +23,8 @@ import subprocess
 import sys
 
 import duckdb
+import pyarrow as pa
+import pyarrow.ipc as ipc
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache" / "latam-job-report"
@@ -32,11 +37,11 @@ ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
 
 # Tables the model reads, and the parquet file each one is exported to.
 TABLES = {
-    "core.postings": "postings.parquet",
-    "core.posting_skills": "posting_skills.parquet",
-    "core.rejected": "rejected.parquet",
-    "core.reposts": "reposts.parquet",
-    "seeds.countries": "countries.parquet",
+    "core.postings": "postings.arrow",
+    "core.posting_skills": "posting_skills.arrow",
+    "core.rejected": "rejected.arrow",
+    "core.reposts": "reposts.arrow",
+    "seeds.countries": "countries.arrow",
 }
 
 
@@ -74,6 +79,9 @@ def run_pipeline():
 
 
 def export():
+    if OUT.exists():
+        for old in OUT.glob("*.parquet"):
+            old.unlink()
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DATA / "warehouse.duckdb"), read_only=True)
     counts = {}
@@ -83,8 +91,9 @@ def export():
             "select column_name from information_schema.columns where table_schema = ? and table_name = ? "
             "order by ordinal_position", table.split(".")).fetchall()]
         order = ", ".join(cols[:3])
-        con.execute(f"COPY (SELECT * FROM {table} ORDER BY {order}) TO '{(OUT / name).as_posix()}' "
-                    "(FORMAT parquet, COMPRESSION zstd)")
+        arrow = con.sql(f"SELECT * FROM {table} ORDER BY {order}").to_arrow_table()
+        with ipc.new_stream(str(OUT / name), arrow.schema) as writer:
+            writer.write_table(arrow)
         counts[table] = con.execute(f"SELECT count(*) FROM {table}").fetchall()[0][0]
     con.close()
     manifest = {"source": REPO.removesuffix(".git"), "commit": COMMIT, "snapshot": SNAPSHOT,

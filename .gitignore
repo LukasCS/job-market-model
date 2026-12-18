@@ -2,9 +2,9 @@ node_modules/
 __pycache__/
 .pytest_cache/
 .cache/
-data/
+/data/
 site/app.js
 site/app.js.map
 site/duckdb/
 site/model/
-out/
+/out/

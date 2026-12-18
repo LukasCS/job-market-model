@@ -1,0 +1,28 @@
+{
+  "source": "https://github.com/LukasCS/latam-job-report",
+  "commit": "cae09697c8641cdf4b2765e29d8a20a162c150ed",
+  "snapshot": "snapshots/getonbrd-2026-12-11.jsonl",
+  "duckdb": "2.0.1",
+  "tables": {
+    "core.postings": {
+      "file": "postings.arrow",
+      "rows": 318
+    },
+    "core.posting_skills": {
+      "file": "posting_skills.arrow",
+      "rows": 839
+    },
+    "core.rejected": {
+      "file": "rejected.arrow",
+      "rows": 64
+    },
+    "core.reposts": {
+      "file": "reposts.arrow",
+      "rows": 7
+    },
+    "seeds.countries": {
+      "file": "countries.arrow",
+      "rows": 9
+    }
+  }
+}
