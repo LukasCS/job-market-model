@@ -83,7 +83,7 @@ source: postings is duckdb.table('core.postings') extend {
   view: by_country is {
     group_by: country.country
     aggregate: posting_count, share_of_all, remote_share, with_salary, avg_salary_usd
-    order_by: posting_count desc
+    order_by: posting_count desc, country
   }
 
   // Skills asked for most, counted in postings (a posting with a skill counts once). The share is of
@@ -110,13 +110,13 @@ source: postings is duckdb.table('core.postings') extend {
   view: by_role is {
     group_by: role_family
     aggregate: posting_count, remote_share, with_salary, avg_salary_usd
-    order_by: posting_count desc
+    order_by: posting_count desc, role_family
   }
 
   view: by_work_mode is {
     group_by: work_mode
     aggregate: posting_count, share_of_all
-    order_by: posting_count desc
+    order_by: posting_count desc, work_mode
   }
 
   // Nested view: each country with its top skills and its work modes.
@@ -125,7 +125,7 @@ source: postings is duckdb.table('core.postings') extend {
     aggregate: posting_count, remote_share, avg_salary_usd
     nest: top_skills is top_skills + { limit: 5 }
     nest: by_work_mode
-    order_by: posting_count desc
+    order_by: posting_count desc, country
   }
 
   // Nested view: each skill with its postings per month.
@@ -138,7 +138,7 @@ source: postings is duckdb.table('core.postings') extend {
       aggregate: posting_count
       order_by: published_month
     }
-    order_by: posting_count desc
+    order_by: posting_count desc, skill
     limit: 8
   }
 }
@@ -155,6 +155,6 @@ source: set_aside is duckdb.sql("""
   view: by_reason is {
     group_by: kind, reason
     aggregate: row_count
-    order_by: row_count desc
+    order_by: row_count desc, kind, reason
   }
 }
