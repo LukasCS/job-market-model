@@ -2,7 +2,7 @@
 //
 // The warehouse is the DuckDB file that row 17's pipeline builds from real Get on Board postings
 // (https://github.com/LukasCS/latam-job-report). Each table is read by name; in the browser the same
-// names are views over Parquet copies of the tables.
+// names are tables loaded from Arrow copies of the warehouse tables.
 //
 // Sources:      postings (one row per distinct job), skills (posting-to-skill links), countries,
 //               set_aside (rows the pipeline left out, with the reason)

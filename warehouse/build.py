@@ -35,7 +35,7 @@ COMMIT = (ROOT / "warehouse" / "ROW17_COMMIT").read_text(encoding="utf-8").strip
 SNAPSHOT = "snapshots/getonbrd-2026-12-11.jsonl"
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
 
-# Tables the model reads, and the parquet file each one is exported to.
+# Tables the model reads, and the Arrow file each one is exported to.
 TABLES = {
     "core.postings": "postings.arrow",
     "core.posting_skills": "posting_skills.arrow",
