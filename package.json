@@ -1,0 +1,24 @@
+{
+  "name": "job-market-model",
+  "description": "A Malloy semantic model and dashboard on the LatAm Tech Job Report warehouse (DuckDB), running in the browser on DuckDB-WASM",
+  "scripts": {
+    "build": "node tools/build_site.mjs",
+    "model": "node tools/run_model.mjs",
+    "test": "python tools/see_it_run.py"
+  },
+  "author": "Lukas Brkovic Leighton",
+  "license": "MIT",
+  "dependencies": {
+    "@malloydata/db-duckdb": "0.0.443",
+    "@malloydata/malloy": "0.0.443",
+    "@malloydata/render": "0.0.443"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "@duckdb/node-api": "2.0.1-r.1"
+  },
+  "private": true,
+  "type": "module"
+}
