@@ -1,0 +1,160 @@
+// Job Market Model: a semantic model on the warehouse of the LatAm Tech Job Report.
+//
+// The warehouse is the DuckDB file that row 17's pipeline builds from real Get on Board postings
+// (https://github.com/LukasCS/latam-job-report). Each table is read by name; in the browser the same
+// names are views over Parquet copies of the tables.
+//
+// Sources:      postings (one row per distinct job), skills (posting-to-skill links), countries,
+//               set_aside (rows the pipeline left out, with the reason)
+// Joins:        postings -> country (one), postings -> skills (many)
+// Measures:     counts, shares, average salary; correct across the one-to-many skills join
+
+source: countries is duckdb.table('seeds.countries') extend {
+  primary_key: country_code
+  rename: country is country_name
+}
+
+source: skills is duckdb.table('core.posting_skills') extend {
+  rename: skill_category is category
+  measure: skill_links is count()
+}
+
+source: postings is duckdb.table('core.postings') extend {
+  primary_key: posting_id
+
+  join_one: country is countries on country_code = country.country_code
+  join_many: skills is skills on posting_id = skills.posting_id
+
+  dimension:
+    # label="Week"
+    week_of is week_start
+    published_month is published_date.month
+    has_salary is salary_mid_usd is not null
+    work_mode is pick 'Remote' when remote = 'remote'
+                 pick 'Hybrid' when remote = 'hybrid'
+                 pick 'On site' when remote = 'onsite'
+                 else 'Unknown'
+    seniority_level is pick 'Junior' when seniority = 'junior'
+                       pick 'Mid' when seniority = 'mid'
+                       pick 'Senior' when seniority = 'senior'
+                       pick 'Lead' when seniority = 'lead'
+                       else 'Not stated'
+    seniority_order is pick 1 when seniority = 'junior'
+                       pick 2 when seniority = 'mid'
+                       pick 3 when seniority = 'senior'
+                       pick 4 when seniority = 'lead'
+                       else 5
+    salary_band is pick 'Under 1,500' when salary_mid_usd < 1500
+                   pick '1,500 to 2,999' when salary_mid_usd < 3000
+                   pick '3,000 to 4,499' when salary_mid_usd < 4500
+                   pick '4,500 and more' when salary_mid_usd >= 4500
+                   else 'No salary'
+
+  measure:
+    # number="#,##0"
+    posting_count is count()
+    # number="#,##0"
+    company_count is count(company)
+    # number="#,##0"
+    with_salary is count() { where: salary_mid_usd is not null }
+    # percent
+    salary_share is with_salary / posting_count
+    # number="#,##0"
+    remote_postings is count() { where: remote = 'remote' }
+    # percent
+    remote_share is remote_postings / posting_count
+    # currency=usd0
+    avg_salary_usd is salary_mid_usd.avg()
+    # currency=usd0
+    min_salary_usd is salary_min_usd.min()
+    # currency=usd0
+    max_salary_usd is salary_max_usd.max()
+    # percent
+    share_of_all is posting_count / all(posting_count)
+
+  // Postings per week, with the share that is remote and the average salary.
+  view: by_week is {
+    group_by: week_of
+    aggregate: posting_count, company_count, with_salary, remote_share, avg_salary_usd
+    order_by: week_of
+  }
+
+  // Countries by number of postings.
+  view: by_country is {
+    group_by: country.country
+    aggregate: posting_count, share_of_all, remote_share, with_salary, avg_salary_usd
+    order_by: posting_count desc
+  }
+
+  // Skills asked for most, counted in postings (a posting with a skill counts once). The share is of
+  // all postings, so the first stage keeps the postings that match no skill until all() is computed.
+  view: top_skills is {
+    group_by: skills.skill, skills.skill_category
+    aggregate: posting_count, share_of_all
+  } -> {
+    where: skill is not null
+    select: skill, skill_category, posting_count, share_of_all
+    order_by: posting_count desc, skill
+    limit: 15
+  }
+
+  // Salary by seniority, for postings that state a salary.
+  view: salary_by_seniority is {
+    where: has_salary
+    group_by: seniority_level, seniority_order
+    aggregate: with_salary, avg_salary_usd, min_salary_usd, max_salary_usd
+    order_by: seniority_order
+  }
+
+  // Role families with their salary and remote share.
+  view: by_role is {
+    group_by: role_family
+    aggregate: posting_count, remote_share, with_salary, avg_salary_usd
+    order_by: posting_count desc
+  }
+
+  view: by_work_mode is {
+    group_by: work_mode
+    aggregate: posting_count, share_of_all
+    order_by: posting_count desc
+  }
+
+  // Nested view: each country with its top skills and its work modes.
+  view: country_profile is {
+    group_by: country.country
+    aggregate: posting_count, remote_share, avg_salary_usd
+    nest: top_skills is top_skills + { limit: 5 }
+    nest: by_work_mode
+    order_by: posting_count desc
+  }
+
+  // Nested view: each skill with its postings per month.
+  view: skill_by_month is {
+    where: skills.skill is not null
+    group_by: skills.skill
+    aggregate: posting_count
+    nest: per_month is {
+      group_by: published_month
+      aggregate: posting_count
+      order_by: published_month
+    }
+    order_by: posting_count desc
+    limit: 8
+  }
+}
+
+// Rows the pipeline set aside before they became postings, with the reason.
+source: set_aside is duckdb.sql("""
+  SELECT posting_id, run_date, 'rejected' AS kind, reason FROM core.rejected
+  UNION ALL
+  SELECT posting_id, run_date, 'repost' AS kind, reason FROM core.reposts
+""") extend {
+  measure:
+    # number="#,##0"
+    row_count is count()
+  view: by_reason is {
+    group_by: kind, reason
+    aggregate: row_count
+    order_by: row_count desc
+  }
+}

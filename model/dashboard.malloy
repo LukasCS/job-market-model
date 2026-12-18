@@ -1,0 +1,30 @@
+// The named queries of the Job Market Model. The page runs each of them in the browser, and
+// tools/run_model.mjs runs the same ones on the DuckDB file.
+import "jobs.malloy"
+
+// The dashboard: headline numbers with five nested views. The renderer draws it as a dashboard.
+# dashboard
+query: job_market_dashboard is postings -> {
+  aggregate: posting_count, company_count, with_salary, remote_share, avg_salary_usd
+  # line_chart
+  nest: postings_per_week is {
+    group_by: week_of
+    aggregate: posting_count
+    order_by: week_of
+  }
+  # bar_chart
+  nest: top_skills is top_skills + { limit: 10 }
+  nest: by_country
+  nest: salary_by_seniority
+  nest: by_role
+}
+
+query: weekly is postings -> by_week
+query: country_ranking is postings -> by_country
+query: skills_top is postings -> top_skills
+query: seniority_salary is postings -> salary_by_seniority
+query: roles is postings -> by_role
+query: work_modes is postings -> by_work_mode
+query: country_profiles is postings -> country_profile
+query: skills_by_month is postings -> skill_by_month
+query: pipeline_set_aside is set_aside -> by_reason
