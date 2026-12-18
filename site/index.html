@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Market Model: a Malloy semantic model running in the browser</title>
+<meta name="description" content="A Malloy semantic model and dashboard on a DuckDB warehouse of real Get on Board job postings, compiled and run in the browser on DuckDB-WASM.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Job Market Model</h1>
+  <p class="sub">A semantic model in <a href="https://www.malloydata.dev/">Malloy</a> on the DuckDB warehouse of the
+    <a href="https://lukascs.github.io/latam-job-report/">LatAm Tech Job Report</a>: 318 real tech job postings from
+    <a href="https://www.getonbrd.com">Get on Board</a>, published 2026-09-14 to 2026-12-10 and open on 2026-12-11.
+    Salaries are the midpoint of the posted range, in US dollars a month (127 postings state one).</p>
+  <p class="which"><strong>Running in this tab.</strong> Malloy compiles the model to SQL here, and DuckDB-WASM (DuckDB built
+    as WebAssembly) runs that SQL on the warehouse tables, which this page downloads as Arrow files. There is no server
+    and no account. The same model also runs on the DuckDB file itself; the tests require both to give the same numbers,
+    and hold every number to hand-written SQL.</p>
+  <p class="status" id="status">Loading ...</p>
+</header>
+
+<nav id="tabs" aria-label="Queries of the model"></nav>
+
+<main>
+  <section class="panel">
+    <h2 id="title">Dashboard</h2>
+    <p class="note" id="note"></p>
+    <div id="result" class="result"></div>
+    <p class="note" id="timing"></p>
+    <details>
+      <summary>SQL that Malloy wrote for this query</summary>
+      <pre id="sql"></pre>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2>Ask the model</h2>
+    <p class="note">Write any Malloy query against the sources <code>postings</code> and <code>set_aside</code>; it is
+      compiled and run in this tab. Examples: <code>postings -&gt; { group_by: salary_band; aggregate: posting_count }</code>,
+      <code>postings -&gt; { group_by: country.country; aggregate: avg_salary_usd; nest: by_role }</code>.</p>
+    <div class="own">
+      <span class="run">run:</span>
+      <textarea id="own" rows="3" spellcheck="false">postings -> {
+  group_by: seniority_level, work_mode
+  aggregate: posting_count, avg_salary_usd
+}</textarea>
+      <button id="own-run" type="button">Run</button>
+    </div>
+    <p class="error" id="own-error"></p>
+    <div id="own-result" class="result"></div>
+    <p class="note" id="own-timing"></p>
+    <details>
+      <summary>SQL</summary>
+      <pre id="own-sql"></pre>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2>The model</h2>
+    <p class="note"><code>model/jobs.malloy</code>: sources, joins, dimensions, measures and views. The named queries are in
+      <code>model/dashboard.malloy</code>. The same model written as LookML is in the repository's <code>lookml/</code>
+      folder (written, not run: Looker needs a paid account).</p>
+    <pre id="model-src" class="model"></pre>
+  </section>
+</main>
+
+<footer>
+  <p>Data: the warehouse that <a href="https://github.com/LukasCS/latam-job-report">latam-job-report</a> builds from its
+    snapshot of the Get on Board public API (2026-12-11). Only jobs still open that day are in it, and most are from
+    Chilean companies, so the numbers describe that board on that day, not the whole market.
+    Source: <a href="https://github.com/LukasCS/job-market-model">github.com/LukasCS/job-market-model</a>.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
