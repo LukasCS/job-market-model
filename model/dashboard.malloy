@@ -28,3 +28,9 @@ query: work_modes is postings -> by_work_mode
 query: country_profiles is postings -> country_profile
 query: skills_by_month is postings -> skill_by_month
 query: pipeline_set_aside is set_aside -> by_reason
+
+// The skills join is one-to-many (839 links for 318 postings). Counting and averaging postings while the
+// join is in the query must still give the posting-level numbers; tests/test_measures.py checks this.
+query: join_fanout_check is postings -> {
+  aggregate: posting_count, with_salary, avg_salary_usd, skills.skill_links
+}
