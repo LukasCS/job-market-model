@@ -41,7 +41,7 @@ export async function runAll(connection, names = queryNames()) {
   const out = {};
   for (const name of names) {
     const started = performance.now();
-    const result = await model.loadQueryByName(name).run();
+    const result = await model.loadQueryByName(name).run({rowLimit: 100000});
     out[name] = {
       rows: plain(result.data.toObject()),
       sql: result.sql,
