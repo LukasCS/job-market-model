@@ -118,7 +118,8 @@ class MeasureTest(unittest.TestCase):
             FROM core.posting_skills k GROUP BY 1, 2 ORDER BY 3 DESC, 1 LIMIT 15""")
         keys = ["skill", "skill_category", "posting_count", "share_of_all"]
         self.same(self.rows("skills_top"), s, keys)
-        self.same(self.rows("job_market_dashboard")[0]["top_skills"], s[:10], keys)
+        # The dashboard's bar chart takes one dimension, so its top_skills has no skill_category.
+        self.same(self.rows("job_market_dashboard")[0]["top_skills"], s[:10], ["skill", "posting_count", "share_of_all"])
 
     def test_skills_match_row_17_mart(self):
         s = self.sql("""

@@ -28,7 +28,9 @@ await build({
   logLevel: 'warning',
   // The browser-only base class of Malloy's DuckDB-WASM connection, without the MotherDuck client.
   alias: {'malloy-duckdb-wasm-base': path.join(malloyDuckdb, 'dist', 'duckdb_wasm_connection.js')},
-  define: {'process.env.NODE_ENV': '"production"'},
+  // process.env.NODE_DEBUG: read at load time by the bundled util helper; a browser has no process object
+  // (Chromium on Windows, 2026-12-19: "ReferenceError: process is not defined", the page never started).
+  define: {'process.env.NODE_ENV': '"production"', 'process.env.NODE_DEBUG': 'undefined'},
 });
 
 fs.mkdirSync(path.join(site, 'duckdb'), {recursive: true});

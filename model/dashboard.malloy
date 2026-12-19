@@ -12,8 +12,18 @@ query: job_market_dashboard is postings -> {
     aggregate: posting_count
     order_by: week_of
   }
-  # bar_chart
-  nest: top_skills is top_skills + { limit: 10 }
+  // One dimension only: the renderer's bar chart refuses the four fields of the top_skills view
+  // ("Too many dimensions"). Same skills, counts and order as top_skills, without skill_category.
+  # bar_chart { x=skill y=posting_count }
+  nest: top_skills is {
+    group_by: skill is skills.skill
+    aggregate: posting_count, share_of_all
+  } -> {
+    where: skill is not null
+    select: skill, posting_count, share_of_all
+    order_by: posting_count desc, skill
+    limit: 10
+  }
   nest: by_country
   nest: salary_by_seniority
   nest: by_role

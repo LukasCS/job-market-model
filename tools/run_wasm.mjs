@@ -6,6 +6,8 @@
 //   node tools/run_wasm.mjs --from http://127.0.0.1:8000/   (fetch the data files over HTTP, as the page does)
 import fs from 'node:fs';
 import path from 'node:path';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
 import {DuckDBWASMConnection} from '@malloydata/db-duckdb/wasm';
 import {ROOT, runAll} from './malloy_runtime.mjs';
 import {attachWarehouse, withoutExtensions} from '../web/warehouse_views.js';
@@ -20,7 +22,19 @@ const fetchBytes = async file => {
 };
 const loadBytes = base ? fetchBytes : async file => new Uint8Array(fs.readFileSync(path.join(dataDir, file)));
 const manifest = JSON.parse(new TextDecoder().decode(await loadBytes('manifest.json')));
-const Connection = withoutExtensions(DuckDBWASMConnection);
+// Malloy's Node class finds the DuckDB-WASM files with the pattern /^.*\/dist\//, which a Windows path
+// (...\dist\...) never matches ("Unable to resolve @duckdb/duckdb-wasm dist path"). Same files, found with path.
+// The worker goes in as a file:// URL: the worker package reads a bare D:\... path as a URL with scheme "d:".
+const wasmDist = path.dirname(createRequire(import.meta.url).resolve('@duckdb/duckdb-wasm'));
+class PortableConnection extends DuckDBWASMConnection {
+  getBundles() {
+    return {
+      mvp: {mainModule: path.join(wasmDist, 'duckdb-mvp.wasm'), mainWorker: pathToFileURL(path.join(wasmDist, 'duckdb-node-mvp.worker.cjs')).href},
+      eh: {mainModule: path.join(wasmDist, 'duckdb-eh.wasm'), mainWorker: pathToFileURL(path.join(wasmDist, 'duckdb-node-eh.worker.cjs')).href},
+    };
+  }
+}
+const Connection = withoutExtensions(PortableConnection);
 const connection = new Connection({name: 'duckdb'});
 
 const started = performance.now();

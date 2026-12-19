@@ -34,8 +34,8 @@ the data, so these numbers describe that board on that day, not the whole market
   modes in one query; `skills_by_month` gives each top skill its postings per month;
   `job_market_dashboard` (tagged `# dashboard`) is one query with five nested views.
 - **Every Malloy number is checked against plain SQL:** `tests/test_measures.py` runs the model on the
-  DuckDB file and compares 708 values with hand-written SQL on the same file, and with the marts that
-  row 17's own pipeline builds (`mart.weekly_overview`, `mart.weekly_skill`). All 708 are equal.
+  DuckDB file and compares 698 values with hand-written SQL on the same file, and with the marts that
+  row 17's own pipeline builds (`mart.weekly_overview`, `mart.weekly_skill`). All 698 are equal.
 - **The browser runs the same model:** `tests/test_wasm.mjs` runs all 11 queries on DuckDB-WASM (the
   page's code) and on the DuckDB file, and requires identical rows. They are identical for 11 of 11.
 - **The warehouse comes from row 17's own pipeline:** `warehouse/build.py` clones row 17 at a fixed commit
@@ -74,7 +74,9 @@ Other commands:
 ## Measured numbers
 
 Measured on 2026-12-18 with `python tools/prove.py` (after `python tools/see_it_run.py`). Counts are the
-same on every computer; times are the median of three runs on the build machine (Linux, Node 22).
+same on every computer; times are the median of three runs on the build machine (Linux, Node 22). The
+count of compared values was measured again on 2026-12-19 on Windows 11 (698, after the dashboard's
+skills chart lost its category column); the times there were 440 ms, 748 ms and 335 ms.
 
 | Number | Value |
 |---|---|
@@ -82,7 +84,7 @@ same on every computer; times are the median of three runs on the build machine 
 | Postings after the pipeline (64 rejected, 7 reposts) | 318 |
 | Posting-skill links | 839 |
 | Postings that state a salary | 127 |
-| Values compared, Malloy against plain SQL (all equal) | 708 |
+| Values compared, Malloy against plain SQL (all equal) | 698 |
 | Named queries with identical rows on DuckDB-WASM and on the DuckDB file | 11 of 11 |
 | All 11 queries on the DuckDB file, total | 629 ms |
 | DuckDB-WASM: load the 5 tables from Arrow | 1,222 ms |
@@ -132,12 +134,26 @@ npm 10.9.9, Malloy 0.0.443 (`@malloydata/malloy`, `@malloydata/db-duckdb`, `@mal
 - Only DuckDB-WASM's "eh" build (WebAssembly exceptions) is shipped; it needs Chrome 95, Firefox 100 or
   Safari 15.2 or newer.
 
+## Run on Windows 11 and in a real browser (2026-12-19)
+
+- `python tools/see_it_run.py`: 8 of 8 checks on Windows 11 with Node.js 26.13.0 and Python 3.13.
+- The page in Chromium (`python tools/take_shots.py`): the pictures `shots/browser-1-dashboard.png`,
+  `shots/browser-2-country-profiles.png` and `shots/browser-3-own-query.png` are real browser screenshots.
+  The other pictures in `shots/` are drawn with matplotlib from the rows of a DuckDB-WASM run, and say so.
+- Four problems that showed up only there, now fixed:
+  - The page stopped at start with "process is not defined": a bundled helper reads
+    `process.env.NODE_DEBUG`, which a browser does not have. `tools/build_site.mjs` now defines it.
+  - Malloy's renderer drew nothing: it draws only when its box has a height above 0, and the result box
+    had only a minimum height. `site/style.css` gives the result boxes a fixed height of 560 pixels.
+  - The dashboard's skills bar chart showed "Too many dimensions" in place of a chart: the chart takes
+    one dimension, so the dashboard has its own skills view without the category column.
+  - On Windows, Malloy's Node.js loader for DuckDB-WASM cannot find its files (it looks for `/dist/`
+    with forward slashes), and a fresh warehouse build labelled `published_at` with the computer's own
+    time zone. `tools/run_wasm.mjs` finds the files itself, and `warehouse/build.py` sets the time zone
+    to `Etc/UTC`, so a fresh build again gives byte-identical files.
+
 ## Not run yet
 
-- **The page in a real browser.** The build machine had no browser. The page's code path was run in
-  Node.js instead: the same Malloy and DuckDB-WASM code, with the data fetched over HTTP from `site/`
-  served as static files. `tools/take_shots.py` takes real browser screenshots on a computer with Chromium.
-  The pictures in `shots/` are drawn with matplotlib from the rows of a real DuckDB-WASM run, and say so.
 - **Looker:** the LookML in `lookml/` (paid product, needs an account).
 - **The GitHub Actions workflow and the Pages deploy** (they run after the repository is pushed).
 

@@ -17,7 +17,9 @@ button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border
 nav button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
 .note { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
-.result { min-height: 120px; overflow-x: auto; }
+/* The Malloy renderer draws only when its box has a width and a height above 0, so the box gets a fixed height. */
+.result { height: 560px; overflow: auto; }
+.result > .malloy-render { height: 100%; }
 pre { background: #f3f5f8; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 12px; overflow: auto; max-height: 420px; }
 pre.model { max-height: 520px; }
 details summary { cursor: pointer; font-size: 12px; color: var(--accent); }

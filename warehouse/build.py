@@ -84,6 +84,9 @@ def export():
             old.unlink()
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DATA / "warehouse.duckdb"), read_only=True)
+    # DuckDB labels timestamp columns with the computer's own time zone. Fixed to UTC so the files are the
+    # same on every computer (a laptop in Chile wrote published_at as America/Santiago, 2026-12-19).
+    con.execute("SET TimeZone = 'Etc/UTC'")  # the name the committed files carry
     counts = {}
     for table, name in TABLES.items():
         # Rows are written in a fixed order, so the files are the same on every run.
