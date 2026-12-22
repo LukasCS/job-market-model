@@ -162,3 +162,11 @@ npm 10.9.9, Malloy 0.0.443 (`@malloydata/malloy`, `@malloydata/db-duckdb`, `@mal
 The postings come from Get on Board's public API, collected by
 [latam-job-report](https://github.com/LukasCS/latam-job-report) on 2026-12-11. Code: MIT license
 (`LICENSE`).
+
+## Screenshots
+
+![Dashboard](shots/browser-1-dashboard.png)
+
+![Country profiles](shots/browser-2-country-profiles.png)
+
+![Own query](shots/browser-3-own-query.png)
